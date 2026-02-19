@@ -1192,7 +1192,7 @@ def compute_chord_loss(trainer, grpo_loss: torch.Tensor) -> torch.Tensor:
         labels = sft_inputs.pop('labels')
         loss_scale = sft_inputs.pop('loss_scale', None)
         outputs = trainer.model(**sft_inputs)
-        chord_sft_loss = per_token_loss_func(outputs, labels)
+        chord_sft_loss, _ = per_token_loss_func(outputs, labels)
 
         if trainer.args.chord_enable_phi_function:
             per_token_probs = torch.exp(-chord_sft_loss.detach())

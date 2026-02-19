@@ -321,17 +321,22 @@ class Seq2SeqTrainer(SwiftMixin, DataLoaderMixin, HfSeq2SeqTrainer):
             if (self.args.enable_dft_loss or self.args.enable_eaft_loss or loss_scale is not None or self.args.enable_channel_loss
                     or self.template.sequence_parallel_size > 1):
                 if self.template.sequence_parallel_size > 1:
-                    outputs.loss = per_token_loss_func_sp(
+                    outputs.loss, eaft_stats = per_token_loss_func_sp(
                         outputs, labels, 
                         enable_dft_loss=self.args.enable_dft_loss,
                         enable_eaft_loss=self.args.enable_eaft_loss,
                         eaft_alpha=self.args.eaft_alpha)
                 else:
-                    outputs.loss = per_token_loss_func(
+                    outputs.loss, eaft_stats = per_token_loss_func(
                         outputs, labels, 
                         enable_dft_loss=self.args.enable_dft_loss,
                         enable_eaft_loss=self.args.enable_eaft_loss,
                         eaft_alpha=self.args.eaft_alpha)
+
+                if eaft_stats is not None:
+                    mode = 'train' if self.model.training else 'eval'
+                    for k, v in eaft_stats.items():
+                        self.custom_metrics[mode][k].update(v)
 
                 if loss_scale is not None:
                     loss_scale = torch.roll(loss_scale, shifts=-1, dims=-1).view(-1)

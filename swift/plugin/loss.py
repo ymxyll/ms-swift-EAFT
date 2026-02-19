@@ -17,7 +17,7 @@ from swift.utils import get_last_valid_indices
 def cross_entropy_loss_func(outputs, labels, num_items_in_batch=None, **kwargs):
     # You need to return a scalar representing the loss.
     from swift.trainers import per_token_loss_func
-    token_loss = per_token_loss_func(outputs, labels)
+    token_loss, _ = per_token_loss_func(outputs, labels)
     if num_items_in_batch is None:
         num_items_in_batch = (labels[:, 1:] != -100).sum()
     return token_loss.sum() / num_items_in_batch

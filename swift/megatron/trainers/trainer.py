@@ -86,6 +86,14 @@ class MegatronTrainer(BaseMegatronTrainer):
                 eaft_weight[loss_mask.view(-1)] = eaft_weight_valid
                 eaft_weight = eaft_weight.view(batch_size, seq_length)
 
+                # Log entropy statistics via custom_metrics
+                mode = 'train' if self.unwrapped_models[0].training else 'eval'
+                self.custom_metrics[mode]['eaft/entropy_mean'].update(normalized_entropy.mean())
+                self.custom_metrics[mode]['eaft/entropy_std'].update(normalized_entropy.std())
+                self.custom_metrics[mode]['eaft/entropy_max'].update(normalized_entropy.max())
+                self.custom_metrics[mode]['eaft/entropy_min'].update(normalized_entropy.min())
+                self.custom_metrics[mode]['eaft/weight_mean'].update(eaft_weight_valid.mean())
+
             losses = losses * eaft_weight
         
         if loss_scale is not None:

@@ -78,6 +78,7 @@ def per_token_loss_func_sp(outputs, labels, enable_dft_loss=False, enable_eaft_l
         with torch.no_grad():
             target_probs = torch.exp(-loss)
         loss *= target_probs
+    eaft_stats = None
     if enable_eaft_loss:
         with torch.no_grad():
             logits_detach = logits.detach()
@@ -94,6 +95,15 @@ def per_token_loss_func_sp(outputs, labels, enable_dft_loss=False, enable_eaft_l
             
             eaft_weight = torch.ones_like(loss)
             eaft_weight[valid_mask] = eaft_weight_valid
+
+            # Collect entropy statistics for logging
+            eaft_stats = {
+                'eaft/entropy_mean': normalized_entropy.mean(),
+                'eaft/entropy_std': normalized_entropy.std(),
+                'eaft/entropy_max': normalized_entropy.max(),
+                'eaft/entropy_min': normalized_entropy.min(),
+                'eaft/weight_mean': eaft_weight_valid.mean(),
+            }
             
         loss *= eaft_weight
     from swift.trainers.sequence_parallel import sequence_parallel
@@ -106,7 +116,7 @@ def per_token_loss_func_sp(outputs, labels, enable_dft_loss=False, enable_eaft_l
         _pos_mask = position_ids >= 0
         loss = loss[_pos_mask].contiguous()
 
-    return loss
+    return loss, eaft_stats
 
 
 def per_token_loss_func(outputs, labels, enable_dft_loss: bool = False, enable_eaft_loss: bool = False,
@@ -125,6 +135,7 @@ def per_token_loss_func(outputs, labels, enable_dft_loss: bool = False, enable_e
         with torch.no_grad():
             target_probs = torch.exp(-loss)
         loss *= target_probs
+    eaft_stats = None
     if enable_eaft_loss:
         with torch.no_grad():
             valid_mask = labels != -100
@@ -139,6 +150,15 @@ def per_token_loss_func(outputs, labels, enable_dft_loss: bool = False, enable_e
             
             eaft_weight_full = torch.ones_like(loss)
             eaft_weight_full[valid_mask] = eaft_weight
+
+            # Collect entropy statistics for logging
+            eaft_stats = {
+                'eaft/entropy_mean': normalized_entropy.mean(),
+                'eaft/entropy_std': normalized_entropy.std(),
+                'eaft/entropy_max': normalized_entropy.max(),
+                'eaft/entropy_min': normalized_entropy.min(),
+                'eaft/weight_mean': eaft_weight.mean(),
+            }
             
         loss *= eaft_weight_full
-    return loss
+    return loss, eaft_stats
